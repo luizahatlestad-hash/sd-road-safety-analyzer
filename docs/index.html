@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>San Diego County Road Safety Analyzer</title>
+<meta name="description" content="Nine years of San Diego County traffic crashes, 2014 to 2022: where people are killed and seriously injured, on which roads, from what causes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <p class="kicker">San Diego County Road Safety Analyzer</p>
+    <h1>Who is killed and seriously injured on San Diego County roads, where, and why</h1>
+    <p class="lede">220,621 reported crashes from 2014 to 2022, weighted by how much harm each one caused. Choose an area and the whole page updates. These are the same reports as the <a href="https://github.com/luizahatlestad-hash/sd-road-safety-analyzer">Python tool</a> I built, now in a browser.</p>
+  </div>
+</header>
+
+<form class="controls" id="controls" aria-label="Choose what to show">
+  <div class="wrap row">
+    <fieldset><legend>Show</legend>
+      <label><input type="radio" name="view" value="county" checked> Whole county</label>
+      <label><input type="radio" name="view" value="year"> One year</label>
+      <label><input type="radio" name="view" value="city"> One city</label>
+    </fieldset>
+    <label class="pick" id="yearpick" hidden>Year <select id="year"></select></label>
+    <label class="pick" id="citypick" hidden>City <select id="city"></select></label>
+    <fieldset><legend>Roads</legend>
+      <label><input type="radio" name="scope" value="all" checked> All roads</label>
+      <label><input type="radio" name="scope" value="local"> Local roads only</label>
+    </fieldset>
+    <label class="pick">Rows <select id="topn"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></label>
+    <button type="button" id="save">Save report</button>
+  </div>
+</form>
+
+<main class="wrap">
+  <h2 id="title" class="title" aria-live="polite"></h2>
+  <p id="scopenote" class="note"></p>
+  <dl id="summary" class="summary"></dl>
+
+  <section class="block">
+    <h2>Where people were killed or seriously injured</h2>
+    <p class="note" id="mapnote"></p>
+    <div class="mapgrid"><div id="map" role="region" aria-label="Map of crashes"></div><div id="maplegend" class="legend"></div></div>
+  </section>
+
+  <section class="block" id="ranks"></section>
+
+  <section class="block">
+    <h2>Killed or seriously injured, by year</h2>
+    <p class="note">KSI crashes are fatal and severe-injury crashes. People KSI counts everyone killed or severely injured in them.</p>
+    <div id="ksi"></div>
+  </section>
+
+  <section class="block">
+    <h2>Leading crash causes</h2>
+    <p class="note">Ranked by KSI crashes, so the causes behind the most serious harm come first. Cause is the primary collision factor recorded by the reporting officer.</p>
+    <div class="scroll"><table id="causes" class="table"></table></div>
+  </section>
+
+  <section class="block">
+    <h2>Estimated cost of crashes, by year</h2>
+    <p class="note">Each crash valued at FHWA’s comprehensive crash cost for its severity, in 2024 dollars. It includes lost lives and quality of life, not just property damage.</p>
+    <div id="cost"></div>
+  </section>
+
+  <section class="block">
+    <h2>Who was killed</h2>
+    <div id="deaths"></div>
+  </section>
+
+  <section class="block about">
+    <h2>About this analysis</h2>
+    <div class="cols">
+      <div>
+        <h3>Weighting crashes by harm</h3>
+        <p>Counting crashes treats a fender-bender and a fatal crash the same. Instead, each crash is weighted by its estimated societal cost, relative to a crash with property damage only. This is called EPDO, or equivalent property damage only.</p>
+        <table class="table small" id="weights"></table>
+        <p class="small">Weights use FHWA’s national comprehensive crash costs (2024 dollars). Risk per 1,000 residents divides a place’s yearly EPDO by its 2020 Census population.</p>
+      </div>
+      <div>
+        <h3>Definitions and limits</h3>
+        <ul>
+          <li><b>Local roads</b> leave out state highways and freeways, which Caltrans manages. 85 crashes with no road type are left out of that view.</li>
+          <li><b>2023 is excluded.</b> Its records have no location data, and the year looks incomplete.</li>
+          <li><b>Causes</b> are what the officer recorded as the primary factor, so some, such as impairment, may be undercounted.</li>
+          <li><b>Population</b> is a rough measure of exposure. Places with freeways or many visitors can show high rates per resident, and small cities can swing with just a few serious crashes.</li>
+          <li><b>Road names</b> are as written in crash reports, so one road can appear under more than one name.</li>
+          <li>Tribal reservations have no population figure, so they are left out of the per-resident ranking.</li>
+          <li>The map shows the 10,309 fatal and severe-injury crashes. Rankings and totals use every crash.</li>
+        </ul>
+        <h3>Sources</h3>
+        <ul class="small">
+          <li>Crashes: SWITRS records for San Diego County, from <a href="https://opendata.sandag.org">SANDAG’s Open Data Portal</a>, downloaded October 2026.</li>
+          <li>Population: 2020 Census, SANDAG jurisdiction estimates.</li>
+          <li>City boundaries: <a href="https://geo.sandag.org/server/rest/directories/downloads/Municipal_Boundaries.geojson">SANDAG</a>.</li>
+          <li>Crash costs: FHWA, Updated Crash Costs for Highway Safety Analysis.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+<footer><div class="wrap">Built by Luiza Hatlestad. The analysis runs on the same definitions as the <a href="https://github.com/luizahatlestad-hash/sd-road-safety-analyzer">Python tool on GitHub</a>.</div></footer>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

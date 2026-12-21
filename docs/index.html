@@ -16,7 +16,8 @@
   <div class="wrap">
     <p class="kicker">San Diego County Road Safety Analyzer</p>
     <h1>Who is killed and seriously injured on San Diego County roads, where, and why</h1>
-    <p class="lede">220,621 reported crashes from 2014 to 2022, weighted by how much harm each one caused. Choose an area and the whole page updates. These are the same reports as the <a href="https://github.com/luizahatlestad-hash/sd-road-safety-analyzer">Python tool</a> I built, now in a browser.</p>
+    <p class="lede">An analysis of 220,621 reported crashes in San Diego County from 2014 to 2022, weighted by severity. Choose an area to update every report on the page.</p>
+    <p class="byline">By Luiza Hatlestad · <a href="https://github.com/luizahatlestad-hash/sd-road-safety-analyzer">Python source code</a></p>
   </div>
 </header>
 
@@ -59,7 +60,7 @@
 
   <section class="block">
     <h2>Leading crash causes</h2>
-    <p class="note">Ranked by KSI crashes, so the causes behind the most serious harm come first. Cause is the primary collision factor recorded by the reporting officer.</p>
+    <p class="note">Ranked by KSI crashes, so the causes behind the most serious harm come first. Cause is the primary collision factor recorded by the reporting officer. Category names, such as “Pedestrian Violation,” are the official SWITRS terms.</p>
     <div class="scroll"><table id="causes" class="table"></table></div>
   </section>
 
@@ -70,7 +71,7 @@
   </section>
 
   <section class="block">
-    <h2>Who was killed</h2>
+    <h2>People killed, by how they were traveling</h2>
     <div id="deaths"></div>
   </section>
 
@@ -92,6 +93,7 @@
           <li><b>Population</b> is a rough measure of exposure. Places with freeways or many visitors can show high rates per resident, and small cities can swing with just a few serious crashes.</li>
           <li><b>Road names</b> are as written in crash reports, so one road can appear under more than one name.</li>
           <li>Tribal reservations have no population figure, so they are left out of the per-resident ranking.</li>
+          <li><b>People walking and biking</b> are the “vulnerable road users” in federal law (23 U.S.C. 148). People on motorcycles are counted separately.</li>
           <li>The map shows the 10,309 fatal and severe-injury crashes. Rankings and totals use every crash.</li>
         </ul>
         <h3>Sources</h3>
@@ -105,7 +107,8 @@
     </div>
   </section>
 </main>
-<footer><div class="wrap">Built by Luiza Hatlestad. The analysis runs on the same definitions as the <a href="https://github.com/luizahatlestad-hash/sd-road-safety-analyzer">Python tool on GitHub</a>.</div></footer>
+<footer><div class="wrap">San Diego County Road Safety Analyzer, by Luiza Hatlestad. The website uses the same definitions and code as the <a href="https://github.com/luizahatlestad-hash/sd-road-safety-analyzer">Python version on GitHub</a>.</div></footer>
+<div id="tip" class="tip" role="tooltip" hidden></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="app.js"></script>
 </body>

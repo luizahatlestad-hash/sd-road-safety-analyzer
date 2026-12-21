@@ -2,7 +2,7 @@
 // safety_data.json is exported from traffic_models.py, so every number uses the Python tool's definitions.
 const $ = id => document.getElementById(id);
 const PDO = 18100, FIRST = 2014, LAST = 2022;
-const USERS = [['ped', 'Pedestrians'], ['bike', 'Bicyclists'], ['mc', 'Motorcyclists'], ['occ', 'Vehicle occupants and others']];
+const USERS = [['ped', 'People walking'], ['bike', 'People biking'], ['mc', 'People on motorcycles'], ['occ', 'People in vehicles and others']];
 const num = v => Math.round(v).toLocaleString('en-US');
 const pct = v => (v * 100).toFixed(1) + '%';
 const cost = v => v >= 1e9 ? `$${(v / 1e9).toFixed(2)}B` : `$${(v / 1e6).toFixed(1)}M`;
@@ -65,8 +65,8 @@ function causes() {
 // ---------- Drawing ----------
 function bars(items, fmt, opts = {}) {
   const max = Math.max(...items.map(i => i.value), 1e-9);
-  return `<div class="bars" role="table"><span class="h" role="columnheader">${opts.label || 'Name'}</span><span class="h" role="columnheader"></span><span class="h n" role="columnheader">${opts.unit || ''}</span>${items.map((i, k) =>
-    `<span role="cell">${opts.rank ? `${k + 1}. ` : ''}${esc(i.name)}${i.extra ? `<br><small class="small">${i.extra}</small>` : ''}</span><i class="bar${opts.gray ? ' g' : ''}" style="width:${i.value / max * 100}%" aria-hidden="true"></i><span class="n" role="cell">${fmt(i)}</span>`).join('')}</div>`;
+  return `<div class="bars${opts.tone ? ' ' + opts.tone : ''}" role="table"><div class="br h" role="row"><span role="columnheader">${opts.label || 'Name'}</span><span></span><span class="n" role="columnheader">${opts.unit || ''}</span></div>${items.map((i, k) =>
+    `<div class="br${opts.go ? ' go' : ''}" role="row"${opts.go ? ` tabindex="0" data-go="${esc(opts.go(i))}"` : ''}${i.tip ? ` data-tip="${esc(i.tip)}"` : ''}><span role="cell">${opts.rank ? `${k + 1}. ` : ''}${esc(i.name)}${i.extra ? `<small class="small">${i.extra}</small>` : ''}</span><span class="track"><i class="bar" style="width:${i.value / max * 100}%"></i></span><span class="n" role="cell">${fmt(i)}</span></div>`).join('')}</div>`;
 }
 function draw() {
   const rs = rows(), t = sum(rs);
@@ -79,20 +79,20 @@ function draw() {
   if (S.view === 'city') {
     const r = topRoads();
     $('ranks').innerHTML = `<h2>Most dangerous roads in ${esc(S.city)}</h2><p class="note">Ranked by harm (EPDO) over ${FIRST}–${LAST}. Road names are as recorded in crash reports, so one road may appear under more than one name.</p>` +
-      (r.length ? bars(r.map(x => ({...x, name: title(x.name)})), x => `${pct(x.share)} of harm`, {rank: true, label: 'Road', unit: 'Share'}) : '<p>No crashes found for this selection.</p>');
+      (r.length ? bars(r.map(x => ({...x, name: title(x.name), tip: `${title(x.name)}: ${num(x.value)} EPDO, ${pct(x.share)} of harm in ${S.city}`})), x => `${pct(x.share)} of harm`, {rank: true, label: 'Road', unit: 'Share', tone: 'ink'}) : '<p>No crashes found for this selection.</p>');
   } else {
     const a = topLocations(rs), b = per1000(rs).slice(0, S.topn);
-    $('ranks').innerHTML = `<h2>Where the harm is</h2><p class="note">Harm is measured in EPDO: crashes weighted by severity, where a fatal crash counts about 883 times a property-damage-only crash. The left list is total harm. The right list adjusts for population, so smaller places can be compared fairly.</p>
-      <div class="two"><div><h3>Total harm</h3>${bars(a, x => pct(x.share), {rank: true, label: 'Location', unit: 'Share'})}</div>
-      <div><h3>Harm per 1,000 residents, per year</h3>${bars(b.map(x => ({...x, extra: `${num(x.pop)} residents`})), x => x.value.toFixed(1), {rank: true, label: 'Location', unit: 'EPDO', gray: true})}</div></div>`;
+    $('ranks').innerHTML = `<h2>Where harm is concentrated</h2><p class="note">Harm is measured in EPDO: crashes weighted by severity, where a fatal crash counts about 883 times a property-damage-only crash. The left list is total harm. The right list adjusts for population, so smaller places can be compared fairly. Select a place to see its roads.</p>
+      <div class="two"><div><h3>Total harm</h3>${bars(a.map(x => ({...x, tip: `${x.name}: ${num(x.value)} EPDO, ${pct(x.share)} of harm`})), x => pct(x.share), {rank: true, label: 'Location', unit: 'Share', tone: 'ink', go: x => x.name})}</div>
+      <div><h3>Harm per 1,000 residents, per year</h3>${bars(b.map(x => ({...x, extra: `${num(x.pop)} residents`, tip: `${x.name}: ${x.value.toFixed(1)} EPDO per 1,000 residents a year`})), x => x.value.toFixed(1), {rank: true, label: 'Location', unit: 'EPDO', tone: 'gray', go: x => x.name})}</div></div>`;
   }
 
   // KSI by year
   const k = ksiByYear(), km = Math.max(...k.map(x => x.people));
   $('ksi').innerHTML = `<div class="cols" style="--n:${k.length}" role="img" aria-label="${k.map(x => `${x.year}: ${x.people} people`).join(', ')}">${k.map(x =>
-    `<div class="col${S.view !== 'year' || x.year === S.year ? ' on' : ''}" title="${x.year}: ${num(x.people)} people in ${num(x.crashes)} crashes"><b>${num(x.people)}</b><i style="height:${x.people / km * 85}%"></i></div>`).join('')}</div>
+    `<div class="col${S.view !== 'year' || x.year === S.year ? ' on' : ''}" tabindex="0" data-year="${x.year}" data-tip="${x.year}: ${num(x.people)} people killed or seriously injured, in ${num(x.crashes)} crashes"><b>${num(x.people)}</b><i style="height:${x.people / km * 85}%"></i></div>`).join('')}</div>
     <div class="colx" style="--n:${k.length}">${k.map(x => `<span>${x.year}</span>`).join('')}</div>
-    <p class="small">People killed or seriously injured each year${S.view === 'city' ? ` in ${esc(S.city)}` : ' in the county'}${S.view === 'year' ? `. ${S.year} is highlighted` : ''}. Point to a bar for the number of crashes.</p>`;
+    <p class="small">People killed or seriously injured each year${S.view === 'city' ? ` in ${esc(S.city)}` : ' in the county'}${S.view === 'year' ? `. ${S.year} is highlighted` : ''}. Select a year to see that year’s reports.</p>`;
 
   // causes
   const c = causes();
@@ -101,13 +101,13 @@ function draw() {
 
   // cost by year
   const ky = S.view === 'year' ? k.filter(x => x.year === S.year) : k;
-  $('cost').innerHTML = bars(ky.map((x, i) => ({name: String(x.year), value: x.epdo * PDO, prev: i ? ky[i - 1].epdo * PDO : (S.view === 'year' && x.year > FIRST ? k[k.indexOf(x) - 1].epdo * PDO : null)})),
-    x => `${cost(x.value)}${x.prev != null ? `<small class="small">${change(x.value, x.prev)} vs year before</small>` : ''}`, {label: 'Year', unit: 'Cost', gray: true});
+  $('cost').innerHTML = bars(ky.map((x, i) => ({tip: `${x.year}: ${cost(x.epdo * PDO)} estimated cost`, name: String(x.year), value: x.epdo * PDO, prev: i ? ky[i - 1].epdo * PDO : (S.view === 'year' && x.year > FIRST ? k[k.indexOf(x) - 1].epdo * PDO : null)})),
+    x => `${cost(x.value)}${x.prev != null ? `<small class="small">${change(x.value, x.prev)} vs year before</small>` : ''}`, {label: 'Year', unit: 'Cost', tone: 'gray', go: x => 'y' + x.name});
 
   // deaths
-  const dd = USERS.map(([key, name]) => ({name, value: t[key], share: t.killed ? t[key] / t.killed : 0}));
-  $('deaths').innerHTML = t.killed ? bars(dd, x => `${num(x.value)} · ${pct(x.share)}`, {label: 'Road user', unit: 'Deaths'}) +
-    `<p class="small">${num(t.killed)} people killed in total. Percentages may not add to 100 because of rounding. Vulnerable road users, as defined in federal law, are pedestrians and bicyclists.${t.killed < 20 ? ' Small numbers: one more or one fewer death changes these shares a lot.' : ''}</p>` : '<p>No traffic deaths recorded for this selection.</p>';
+  const dd = USERS.map(([key, name]) => ({name, value: t[key], share: t.killed ? t[key] / t.killed : 0, tip: `${name}: ${num(t[key])} killed, ${t.killed ? pct(t[key] / t.killed) : ''} of all deaths`}));
+  $('deaths').innerHTML = t.killed ? bars(dd, x => `${num(x.value)} · ${pct(x.share)}`, {label: 'How they were traveling', unit: 'Deaths'}) +
+    `<p class="small">${num(t.killed)} people killed in total. Percentages may not add to 100 because of rounding. People walking and biking are the vulnerable road users defined in federal law.${t.killed < 20 ? ' Small numbers: one more or one fewer death changes these shares a lot.' : ''}</p>` : '<p>No traffic deaths recorded for this selection.</p>';
 
   drawMap();
   history.replaceState(null, '', '?' + new URLSearchParams({view: S.view, ...(S.view === 'year' ? {year: S.year} : {}), ...(S.view === 'city' ? {city: S.city} : {}), roads: S.scope}));
@@ -122,7 +122,7 @@ function drawMap() {
   let n = 0;
   D.ksiPoints.forEach(([la, lo, y, fatal, isLocal, l]) => {
     if (local && !isLocal) return; if (S.view === 'year' && y !== S.year) return; if (S.view === 'city' && l !== li) return;
-    n++; L.circleMarker([la, lo], {radius: (fatal ? 3.4 : 2.1) * (S.view === 'city' ? 1 : .55), stroke: false, fillColor: fatal ? '#1e262b' : '#c8402f', fillOpacity: fatal ? .9 : .5}).addTo(dots);
+    n++; L.circleMarker([la, lo], {bubblingMouseEvents: false, radius: (fatal ? 3.4 : 2.1) * (S.view === 'city' ? 1 : .55), stroke: false, fillColor: fatal ? '#1e262b' : '#c8402f', fillOpacity: fatal ? .9 : .5}).bindTooltip(`${fatal ? 'Fatal' : 'Severe injury'} crash, ${y}<br>${esc(D.locations[l])}${isLocal ? ', local road' : ', state highway'}`).addTo(dots);
   });
   const rates = S.view === 'city' ? {} : Object.fromEntries(per1000(rows()).map(x => [x.name, x.value]));
   shapes.setStyle(f => {
@@ -190,6 +190,16 @@ fetch('safety_data.json').then(r => { if (!r.ok) throw Error('safety_data.json w
     Object.assign(document.createElement('a'), {href: url, download: `${place()}_${period()}_${scopeName()}.txt`.replace(/[ ,–]+/g, '_')}).click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
+  // Selecting a row or bar opens that place or year
+  const go = el => { const v = el.dataset.go, y = el.dataset.year; if (y || (v && v[0] === 'y')) { S.view = 'year'; S.year = +(y || v.slice(1)); } else if (D.locations.includes(v)) { S.view = 'city'; S.city = v; } else return; sync(); draw(); document.getElementById('title').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); };
+  document.addEventListener('click', e => { const el = e.target.closest('[data-go],[data-year]'); if (el) go(el); });
+  document.addEventListener('keydown', e => { const el = e.target.closest && e.target.closest('[data-go],[data-year]'); if (el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); go(el); } });
+  // Tooltip for bars and rows
+  const tip = $('tip'), show = (el, x, y) => { tip.textContent = el.dataset.tip; tip.hidden = false; const w = tip.offsetWidth; tip.style.left = Math.min(x + 14, innerWidth - w - 8) + 'px'; tip.style.top = (y + 16) + 'px'; };
+  document.addEventListener('mousemove', e => { const el = e.target.closest && e.target.closest('[data-tip]'); if (el) show(el, e.clientX, e.clientY); else tip.hidden = true; });
+  document.addEventListener('focusin', e => { const el = e.target.closest('[data-tip]'); if (el) { const r = el.getBoundingClientRect(); show(el, r.left, r.bottom - 10); } });
+  document.addEventListener('focusout', () => tip.hidden = true);
+  addEventListener('scroll', () => tip.hidden = true, {passive: true});
   sync();
   return fetch('cities.geojson').then(r => r.json()).then(initMap).catch(() => initMap(null)).finally(draw);
 }).catch(e => { $('title').textContent = `The data did not load. ${e.message}`; });

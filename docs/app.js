@@ -2,6 +2,7 @@
 // safety_data.json is exported from traffic_models.py, so every number uses the Python tool's definitions.
 const $ = id => document.getElementById(id);
 const PDO = 18100, FIRST = 2014, LAST = 2022;
+const NOT_PLACES = ['Missing location', 'San Diego County'];
 const USERS = [['ped', 'People walking'], ['bike', 'People biking'], ['mc', 'People on motorcycles'], ['occ', 'People in vehicles and others']];
 const num = v => Math.round(v).toLocaleString('en-US');
 const pct = v => (v * 100).toFixed(1) + '%';
@@ -33,7 +34,7 @@ const scopeName = () => S.scope === 'local' ? 'local roads' : 'all roads';
 // ---------- Report builders (return data, so the page and the saved report agree) ----------
 function topLocations(rs) {
   const total = sum(rs).epdo;
-  return [...byKey(rs, 1)].map(([l, g]) => [D.locations[l], sum(g).epdo]).filter(x => x[0] !== 'Missing location')
+  return [...byKey(rs, 1)].map(([l, g]) => [D.locations[l], sum(g).epdo]).filter(x => !NOT_PLACES.includes(x[0]))
     .sort((a, b) => b[1] - a[1]).slice(0, S.topn).map(([n, v]) => ({name: n, value: v, share: v / total}));
 }
 function per1000(rs) {
@@ -172,12 +173,12 @@ function sync() {
 fetch('safety_data.json').then(r => { if (!r.ok) throw Error('safety_data.json was not found next to index.html.'); return r.json(); }).then(d => {
   D = d;
   for (let y = LAST; y >= FIRST; y--) $('year').add(new Option(y, y));
-  D.locations.filter(n => n !== 'Missing location').forEach(n => $('city').add(new Option(n, n)));
+  D.locations.filter(n => !NOT_PLACES.includes(n)).forEach(n => $('city').add(new Option(n, n)));
   $('weights').innerHTML = `<thead><tr><th>Severity</th><th class="r">Cost</th><th class="r">Weight</th></tr></thead><tbody>${Object.entries(D.crashCosts).reverse().map(([k, v]) => `<tr><td>${k}</td><td class="r">$${num(v)}</td><td class="r">${v === PDO ? 1 : '≈ ' + num(v / PDO)}</td></tr>`).join('')}</tbody>`;
   const q = new URLSearchParams(location.search);
   if (['county', 'year', 'city'].includes(q.get('view'))) S.view = q.get('view');
   if (+q.get('year') >= FIRST && +q.get('year') <= LAST) S.year = +q.get('year');
-  if (D.locations.includes(q.get('city'))) S.city = q.get('city');
+  if (D.locations.includes(q.get('city')) && !NOT_PLACES.includes(q.get('city'))) S.city = q.get('city');
   if (q.get('roads') === 'local') S.scope = 'local';
   $('controls').addEventListener('change', e => {
     const n = e.target.name || e.target.id;
